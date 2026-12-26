@@ -3,8 +3,7 @@ name: Build NEXORA CAB AI
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
 
 jobs:
   build:
@@ -21,10 +20,13 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Extract Android project
+        run: unzip -q NEXORA_CAB_AI_GitHub_Build.zip -d project
+
       - name: Build APK
-        run: gradle assembleDebug
+        run: cd project && gradle assembleDebug
 
       - uses: actions/upload-artifact@v4
         with:
           name: NEXORA-CAB-AI-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: project/app/build/outputs/apk/debug/app-debug.apk
