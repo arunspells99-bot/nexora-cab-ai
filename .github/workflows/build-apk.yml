@@ -21,7 +21,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Gradle
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
@@ -29,10 +29,29 @@ jobs:
       - name: Extract Android project
         run: unzip -o -q NEXORA_CAB_AI_GitHub_Build.zip -d project
 
-      - name: Set Java and Kotlin JVM target
+      - name: Fix Java Kotlin target mismatch
         run: |
-          find project -name "build.gradle.kts" -type f
-          echo "Checking Android project files"
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("project/app/build.gradle.kts")
+          s = p.read_text()
+
+          if "compileOptions" not in s:
+              marker = "android {"
+              if marker not in s:
+                  raise SystemExit("android block not found")
+              block = """android {
+                  compileOptions {
+                      sourceCompatibility = JavaVersion.VERSION_17
+                      targetCompatibility = JavaVersion.VERSION_17
+                  }
+          """
+              s = s.replace(marker, block, 1)
+
+          p.write_text(s)
+          print("Java target set to 17")
+          PY
 
       - name: Build APK
         run: |
@@ -43,4 +62,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: NEXORA-CAB-AI-APK
-          path: project/**/build/outputs/apk/debug/*.apk
+          path: project/app/build/outputs/apk/debug/*.apk
